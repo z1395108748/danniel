@@ -260,25 +260,23 @@ function renderDaily(){
     if(it.time==="19:30-20:30") it.desc = plan.name+"："+plan.detail;
   });
 
-  const list = document.getElementById("itemList");
+const list = document.getElementById("itemList");
   let html = "";
-  // group by category
-  const cats = ["routine","diet","exercise","work","care"];
-  cats.forEach(cat=>{
-    const catItems = items.map((it,i)=>({...it,idx:i})).filter(it=>it.cat===cat);
-    if(!catItems.length) return;
-    html += `<div class="section"><div class="section-title"><span class="dot" style="background:${catColors[cat]}"></span>${catLabels[cat]}</div></div>`;
-    catItems.forEach(it=>{
-      const done = data.items[it.idx] ? "done" : "";
-      html += `<div class="item ${done}" onclick="toggleItem(${it.idx})">
-        <div class="checkbox">✓</div>
-        <div class="item-body">
-          <div class="item-time">${it.time}</div>
-          <div class="item-title">${it.title}</div>
-          ${it.desc?`<div class="item-desc">${it.desc}</div>`:""}
+  // 按时间顺序排列（items 数组本身已是时间顺序，直接遍历）
+  items.forEach((it,idx)=>{
+    const done = data.items[idx] ? "done" : "";
+    const color = catColors[it.cat];
+    const label = catLabels[it.cat];
+    html += `<div class="item ${done}" onclick="toggleItem(${idx})">
+      <div class="checkbox">✓</div>
+      <div class="item-body">
+        <div class="item-time">${it.time}
+          <span style="display:inline-block;margin-left:8px;font-size:10px;font-weight:600;color:#fff;background:${color};padding:1px 6px;border-radius:8px;vertical-align:middle">${label}</span>
         </div>
-      </div>`;
-    });
+        <div class="item-title">${it.title}</div>
+        ${it.desc?`<div class="item-desc">${it.desc}</div>`:""}
+      </div>
+    </div>`;
   });
   list.innerHTML = html;
 
