@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0071e3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>每日打卡</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f5f5f7;--card:#fff;--text:#1c1c1e;--sub:#8e8e93;--line:#e5e5ea;
+  --green:#34c759;--blue:#0071e3;--orange:#ff9500;--yellow:#ffcc00;--gray:#aeaeb2;
+  --radius:14px;
+}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding-bottom:80px}
+header{background:linear-gradient(135deg,#0071e3,#34c759);color:#fff;padding:20px 16px 16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.1)}
+header h1{font-size:20px;font-weight:700}
+.date-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.date-row .date-text{font-size:14px;opacity:.9}
+.date-row .streak{font-size:13px;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:20px}
+
+/* Tabs */
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:64px;z-index:99}
+.tab{flex:1;text-align:center;padding:12px 0;font-size:14px;font-weight:600;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;transition:.2s}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* Progress bar */
+.progress-wrap{padding:12px 16px 0}
+.progress-info{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:6px}
+.progress-bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#34c759,#0071e3);border-radius:3px;transition:width .4s ease}
+
+/* Category sections */
+.section{margin:12px 16px}
+.section-title{font-size:13px;font-weight:700;color:var(--sub);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.section-title .dot{width:8px;height:8px;border-radius:50%}
+
+/* Item card */
+.item{background:var(--card);border-radius:var(--radius);padding:12px 14px;margin-bottom:6px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:.15s;border:1.5px solid transparent}
+.item:active{transform:scale(.98)}
+.item.done{opacity:.55}
+.item.done .item-time{text-decoration:line-through}
+.item.done .item-title{text-decoration:line-through}
+.checkbox{width:26px;height:26px;border-radius:50%;border:2px solid var(--gray);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:.2s;font-size:14px;color:#fff}
+.item.done .checkbox{background:var(--green);border-color:var(--green)}
+.item-body{flex:1;min-width:0}
+.item-time{font-size:12px;color:var(--sub);font-weight:600}
+.item-title{font-size:15px;font-weight:500;margin-top:1px}
+.item-desc{font-size:12px;color:var(--sub);margin-top:2px}
+
+/* Bottom goal check */
+.goal-card{background:var(--card);border-radius:var(--radius);padding:14px;margin:12px 16px}
+.goal-card h3{font-size:14px;font-weight:700;margin-bottom:10px;color:var(--blue)}
+.goal-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.goal-item:last-child{border:none}
+.goal-item .checkbox{width:22px;height:22px;font-size:12px}
+.goal-item.done .checkbox{background:var(--blue);border-color:var(--blue)}
+.goal-text{font-size:14px}
+.goal-item.done .goal-text{text-decoration:line-through;color:var(--sub)}
+
+/* Weekly overview */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:12px 16px}
+.day-col{text-align:center}
+.day-label{font-size:11px;color:var(--sub);font-weight:600;padding:4px 0}
+.day-circle{width:36px;height:36px;border-radius:50%;margin:4px auto;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer;border:2px solid var(--line);background:var(--card)}
+.day-circle.today{border-color:var(--blue);background:var(--blue);color:#fff}
+.day-circle.has-data{border-color:var(--green);color:var(--green)}
+.day-circle.today.has-data{background:var(--green);color:#fff;border-color:var(--green)}
+.day-rate{font-size:10px;color:var(--sub);margin-top:2px}
+
+/* Calendar */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.cal-nav button{background:none;border:none;font-size:20px;color:var(--blue);cursor:pointer;padding:4px 12px}
+.cal-nav span{font-size:16px;font-weight:700}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:0 12px}
+.cal-header{font-size:11px;color:var(--sub);text-align:center;font-weight:600;padding:6px 0}
+.cal-cell{aspect-ratio:1;border-radius:10px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid transparent;background:var(--card);position:relative}
+.cal-cell:active{transform:scale(.95)}
+.cal-cell .cal-day{font-size:14px;font-weight:600}
+.cal-cell .cal-tag{font-size:9px;margin-top:2px;padding:1px 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cal-cell.today{border-color:var(--blue);background:#e8f2ff}
+.cal-cell.selected{border-color:var(--blue);background:#e8f2ff;box-shadow:0 0 0 2px rgba(0,113,227,.2)}
+.cal-cell .cal-dot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--green)}
+.tag-leg{background:#e8f5e9;color:#2e7d32}
+.tag-arm{background:#e3f2fd;color:#1565c0}
+.tag-cardio{background:#fff3e0;color:#e65100}
+.tag-rest{background:#f3e5f5;color:#7b1fa2}
+
+/* Weight */
+.weight-card{background:var(--card);border-radius:var(--radius);padding:14px;margin:12px 16px}
+.weight-card h3{font-size:14px;font-weight:700;margin-bottom:10px}
+.weight-input-row{display:flex;gap:8px;align-items:center}
+.weight-input-row input{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;text-align:center;outline:none;-webkit-appearance:none}
+.weight-input-row input:focus{border-color:var(--blue)}
+.weight-input-row button{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
+.weight-chart{display:flex;align-items:flex-end;gap:3px;height:80px;margin-top:12px;padding:0 4px}
+.weight-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.weight-bar{width:100%;max-width:20px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#34c759,#0071e3);min-height:2px;transition:.3s}
+.weight-bar-label{font-size:9px;color:var(--sub);margin-top:2px}
+
+/* Reset btn */
+.reset-btn{display:block;margin:20px auto 10px;background:none;border:1px solid var(--line);color:var(--sub);border-radius:10px;padding:8px 20px;font-size:13px;cursor:pointer}
+.reset-btn:active{background:var(--line)}
+
+/* Toast */
+.toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(0,0,0,.8);color:#fff;padding:10px 20px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📋 每日打卡</h1>
+  <div class="date-row">
+    <span class="date-text" id="todayStr"></span>
+    <span class="streak" id="streakBadge">连续 0 天 🔥</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('daily')">每日打卡</div>
+  <div class="tab" onclick="switchTab('week')">本周总览</div>
+  <div class="tab" onclick="switchTab('cal')">月度日历</div>
+  <div class="tab" onclick="switchTab('weight')">体重追踪</div>
+</div>
+
+<!-- ====== DAILY TAB ====== -->
+<div id="tab-daily">
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span>今日完成度</span>
+      <span id="progressText">0 / 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <div id="itemList"></div>
+
+  <div class="goal-card">
+    <h3>🎯 今日固定目标</h3>
+    <div class="goal-item" onclick="toggleGoal(this,'goal1')"><div class="checkbox">✓</div><span class="goal-text">吃够：5~6餐，蛋白质80~90g</span></div>
+    <div class="goal-item" onclick="toggleGoal(this,'goal2')"><div class="checkbox">✓</div><span class="goal-text">喝水：1.5~2升</span></div>
+    <div class="goal-item" onclick="toggleGoal(this,'goal3')"><div class="checkbox">✓</div><span class="goal-text">肩颈：盘龙棍松解 + 工作间隙活动</span></div>
+    <div class="goal-item" onclick="toggleGoal(this,'goal4')"><div class="checkbox">✓</div><span class="goal-text">护肤：防晒 + 保湿</span></div>
+    <div class="goal-item" onclick="toggleGoal(this,'goal5')"><div class="checkbox">✓</div><span class="goal-text">睡眠：22:30入睡 + 睡前泡脚</span></div>
+  </div>
+
+  <button class="reset-btn" onclick="resetDay()">🔄 重置今日打卡</button>
+</div>
+
+<!-- ====== WEEK TAB ====== -->
+<div id="tab-week" class="hidden">
+  <div class="section"><div class="section-title">📊 本周完成率</div></div>
+  <div class="week-grid" id="weekGrid"></div>
+  <div style="padding:0 16px;font-size:12px;color:var(--sub);line-height:2">
+    💡 绿色圆圈 = 当天有打卡记录<br>
+    蓝色圆圈 = 今天<br>
+    点击圆圈可查看/编辑那天的打卡
+  </div>
+</div>
+
+<!-- ====== CALENDAR TAB ====== -->
+<div id="tab-cal" class="hidden">
+  <div class="cal-nav">
+    <button onclick="changeMonth(-1)">‹</button>
+    <span id="calTitle"></span>
+    <button onclick="changeMonth(1)">›</button>
+  </div>
+  <div class="cal-grid" id="calGrid"></div>
+  <div style="padding:12px 16px;font-size:12px;color:var(--sub);line-height:2">
+    <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#e8f5e9;vertical-align:middle"></span> 下肢+核心 &nbsp;
+    <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#e3f2fd;vertical-align:middle"></span> 上肢温和 &nbsp;
+    <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#fff3e0;vertical-align:middle"></span> 有氧+肩颈 &nbsp;
+    <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#f3e5f5;vertical-align:middle"></span> 休息<br>
+    绿点 = 已打卡 · 点击日期查看当天安排
+  </div>
+</div>
+
+<!-- ====== WEIGHT TAB ====== -->
+<div id="tab-weight" class="hidden">
+  <div class="weight-card">
+    <h3>⚖️ 今日体重</h3>
+    <div class="weight-input-row">
+      <input type="number" id="weightInput" placeholder="55.0" step="0.1">
+      <button onclick="saveWeight()">记录</button>
+    </div>
+    <div style="font-size:12px;color:var(--sub);margin-top:8px" id="weightHint">起始 55kg · 目标每月 +1~1.5kg</div>
+  </div>
+  <div class="weight-card">
+    <h3>📈 近7次记录</h3>
+    <div class="weight-chart" id="weightChart"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const items = [
+  {time:"7:00",title:"起床",desc:"喝300ml温水",cat:"routine"},
+  {time:"7:05-7:25",title:"晨间唤醒",desc:"拉伸5分 + 盘龙棍肩颈10分 + 深呼吸5分",cat:"exercise"},
+  {time:"7:25-7:50",title:"早餐",desc:"鸡蛋2个+牛奶300ml+全麦面包+坚果",cat:"diet"},
+  {time:"7:50-8:00",title:"缓冲",desc:"收拾、准备出门",cat:"routine"},
+  {time:"8:00-9:00",title:"洗澡+洗漱",desc:"洗澡、护肤、防晒、穿衣",cat:"care"},
+  {time:"9:00-12:00",title:"工作（上午）",desc:"每50分钟起身活动，肩颈绕环+收下巴",cat:"work"},
+  {time:"10:30",title:"上午加餐",desc:"酸奶/香蕉+坚果",cat:"diet"},
+  {time:"12:00-12:40",title:"午餐",desc:"主食+肉150g+蔬菜+汤",cat:"diet"},
+  {time:"12:40-13:10",title:"午休",desc:"闭眼躺15~20分钟",cat:"routine"},
+  {time:"13:10-15:30",title:"工作（下午）",desc:"运营事务集中处理",cat:"work"},
+  {time:"15:30",title:"下午加餐",desc:"牛奶+全麦饼干/水果",cat:"diet"},
+  {time:"15:30-18:30",title:"工作（续）",desc:"每50分钟起身活动",cat:"work"},
+  {time:"18:30",title:"下班打卡",desc:"",cat:"routine"},
+  {time:"18:30-19:00",title:"弹性会议/过渡",desc:"有会开会，没会直接进晚餐",cat:"work"},
+  {time:"19:00-19:30",title:"晚餐/训练垫底",desc:"香蕉/面包/酸奶少量",cat:"diet"},
+  {time:"19:30-20:30",title:"🔥 主训练",desc:"按当日计划执行",cat:"exercise"},
+  {time:"20:30-20:50",title:"训练后营养",desc:"蛋白粉/牛奶+鸡蛋+碳水",cat:"diet"},
+  {time:"20:50-21:30",title:"自由/学习",desc:"阅读、学习、放松",cat:"routine"},
+  {time:"21:30-22:00",title:"睡前准备",desc:"泡脚、热敷肩颈、关强光、不看手机",cat:"care"},
+  {time:"22:30",title:"😴 入睡",desc:"目标固定此点",cat:"routine"}
+];
+
+const catColors = {diet:"#34c759",exercise:"#ff9500",work:"#0071e3",routine:"#aeaeb2",care:"#ffcc00"};
+const catLabels = {diet:"饮食",exercise:"训练/肩颈",work:"工作",routine:"作息",care:"护理"};
+
+const trainPlan = {
+  1:{name:"下肢+核心",detail:"深蹲、箭步蹲、臀桥、平板支撑",tag:"tag-leg",emoji:"🦵"},
+  2:{name:"上肢温和",detail:"弹力带划船、俯卧撑、轻重量推举",tag:"tag-arm",emoji:"💪"},
+  3:{name:"有氧+肩颈",detail:"快走30分钟+盘龙棍松解",tag:"tag-cardio",emoji:"🏃"},
+  4:{name:"下肢+核心",detail:"深蹲、箭步蹲、臀桥、平板支撑",tag:"tag-leg",emoji:"🦵"},
+  5:{name:"上肢温和",detail:"弹力带划船、俯卧撑、轻重量推举",tag:"tag-arm",emoji:"💪"},
+  6:{name:"有氧+肩颈",detail:"快走30分钟+盘龙棍松解",tag:"tag-cardio",emoji:"🏃"},
+  0:{name:"休息/散步",detail:"完全休息或轻松散步",tag:"tag-rest",emoji:"🧘"}
+};
+
+// ===== STORAGE =====
+function getKey(dateStr){return "checkin_"+dateStr}
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0')+"-"+String(d.getDate()).padStart(2,'0')}
+function getDayData(dateStr){
+  const raw=localStorage.getItem(getKey(dateStr));
+  return raw?JSON.parse(raw):{items:{},goals:{},weight:null};
+}
+function setDayData(dateStr,data){localStorage.setItem(getKey(dateStr),JSON.stringify(data))}
+
+// ===== RENDER DAILY =====
+let currentDate = todayStr();
+
+function renderDaily(){
+  const data = getDayData(currentDate);
+  const dow = new Date(currentDate).getDay();
+  const plan = trainPlan[dow];
+
+  // update training desc
+  items.forEach(it=>{
+    if(it.time==="19:30-20:30") it.desc = plan.name+"："+plan.detail;
+  });
+
+  const list = document.getElementById("itemList");
+  let html = "";
+  // group by category
+  const cats = ["routine","diet","exercise","work","care"];
+  cats.forEach(cat=>{
+    const catItems = items.map((it,i)=>({...it,idx:i})).filter(it=>it.cat===cat);
+    if(!catItems.length) return;
+    html += `<div class="section"><div class="section-title"><span class="dot" style="background:${catColors[cat]}"></span>${catLabels[cat]}</div></div>`;
+    catItems.forEach(it=>{
+      const done = data.items[it.idx] ? "done" : "";
+      html += `<div class="item ${done}" onclick="toggleItem(${it.idx})">
+        <div class="checkbox">✓</div>
+        <div class="item-body">
+          <div class="item-time">${it.time}</div>
+          <div class="item-title">${it.title}</div>
+          ${it.desc?`<div class="item-desc">${it.desc}</div>`:""}
+        </div>
+      </div>`;
+    });
+  });
+  list.innerHTML = html;
+
+  // goals
+  document.querySelectorAll(".goal-item").forEach(el=>{
+    const key = el.getAttribute("onclick").match(/'([^']+)'/)[1];
+    if(data.goals[key]) el.classList.add("done"); else el.classList.remove("done");
+  });
+
+  updateProgress();
+}
+
+function toggleItem(idx){
+  const data = getDayData(currentDate);
+  data.items[idx] = !data.items[idx];
+  setDayData(currentDate,data);
+  renderDaily();
+}
+
+function toggleGoal(el,key){
+  const data = getDayData(currentDate);
+  data.goals[key] = !data.goals[key];
+  setDayData(currentDate,data);
+  el.classList.toggle("done");
+  updateProgress();
+}
+
+function updateProgress(){
+  const data = getDayData(currentDate);
+  let total = items.length + 5, done = 0;
+  items.forEach((_,i)=>{if(data.items[i])done++});
+  ["goal1","goal2","goal3","goal4","goal5"].forEach(k=>{if(data.goals[k])done++});
+  const pct = total?Math.round(done/total*100):0;
+  document.getElementById("progressText").textContent = done+" / "+total+" ("+pct+"%)";
+  document.getElementById("progressFill").style.width = pct+"%";
+}
+
+function resetDay(){
+  if(confirm("确定重置今天的打卡记录？")){
+    localStorage.removeItem(getKey(currentDate));
+    renderDaily();
+    showToast("已重置");
+  }
+}
+
+// ===== WEEK VIEW =====
+function renderWeek(){
+  const grid = document.getElementById("weekGrid");
+  const today = new Date();
+  const dow = today.getDay(); // 0=Sun
+  const mondayOffset = dow===0?-6:1-dow;
+  let html = "";
+  const labels = ["一","二","三","四","五","六","日"];
+  for(let i=0;i<7;i++){
+    const d = new Date(today);
+    d.setDate(today.getDate()+mondayOffset+i);
+    const ds = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0')+"-"+String(d.getDate()).padStart(2,'0');
+    const dd = d.getDate();
+    const isToday = ds===todayStr();
+    const data = getDayData(ds);
+    let done=0;
+    items.forEach((_,j)=>{if(data.items[j])done++});
+    const total = items.length;
+    const rate = total?Math.round(done/total*100):0;
+    const cls = isToday?"today":"";
+    const hasData = done>0?"has-data":"";
+    html += `<div class="day-col">
+      <div class="day-label">周${labels[i]}</div>
+      <div class="day-circle ${cls} ${hasData}" onclick="jumpToDate('${ds}')">${dd}</div>
+      <div class="day-rate">${done>0?rate+'%':'-'}</div>
+    </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function jumpToDate(ds){
+  currentDate = ds;
+  switchTab("daily");
+  renderDaily();
+}
+
+// ===== CALENDAR =====
+let calYear, calMonth;
+(function(){const d=new Date();calYear=d.getFullYear();calMonth=d.getMonth()})();
+
+function renderCal(){
+  document.getElementById("calTitle").textContent = calYear+"年"+(calMonth+1)+"月";
+  const grid = document.getElementById("calGrid");
+  const first = new Date(calYear,calMonth,1);
+  const startDow = first.getDay(); // 0=Sun
+  const daysInMonth = new Date(calYear,calMonth+1,0).getDate();
+  const labels = ["日","一","二","三","四","五","六"];
+  let html = "";
+  labels.forEach(l=>html+=`<div class="cal-header">${l}</div>`);
+  // blanks
+  for(let i=0;i<startDow;i++) html+=`<div></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const ds = calYear+"-"+String(calMonth+1).padStart(2,'0')+"-"+String(d).padStart(2,'0');
+    const dow = new Date(calYear,calMonth,d).getDay();
+    const plan = trainPlan[dow];
+    const isToday = ds===todayStr();
+    const data = getDayData(ds);
+    let done=0;
+    items.forEach((_,j)=>{if(data.items[j])done++});
+    const hasDot = done>0?'<div class="cal-dot"></div>':'';
+    html += `<div class="cal-cell ${isToday?'today':''}" onclick="jumpToDate('${ds}')">
+      ${hasDot}
+      <div class="cal-day">${d}</div>
+      <div class="cal-tag ${plan.tag}">${plan.emoji}${plan.name}</div>
+    </div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function changeMonth(delta){
+  calMonth += delta;
+  if(calMonth<0){calMonth=11;calYear--}
+  if(calMonth>11){calMonth=0;calYear++}
+  renderCal();
+}
+
+// ===== WEIGHT =====
+function saveWeight(){
+  const v = parseFloat(document.getElementById("weightInput").value);
+  if(!v||v<30||v>200){showToast("请输入有效体重");return}
+  const data = getDayData(todayStr());
+  data.weight = v;
+  setDayData(todayStr(),data);
+  document.getElementById("weightInput").value="";
+  renderWeight();
+  showToast("已记录 "+v+"kg");
+}
+
+function renderWeight(){
+  const chart = document.getElementById("weightChart");
+  // collect last 7 entries with weight
+  const entries = [];
+  for(let i=29;i>=0;i--){
+    const d = new Date();d.setDate(d.getDate()-i);
+    const ds = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0')+"-"+String(d.getDate()).padStart(2,'0');
+    const data = getDayData(ds);
+    if(data.weight) entries.push({date:ds.slice(5),w:data.weight});
+  }
+  const recent = entries.slice(-7);
+  if(!recent.length){chart.innerHTML='<div style="font-size:13px;color:var(--sub)">暂无记录，开始记录吧</div>';return}
+  const minW = Math.min(...recent.map(e=>e.w))-0.5;
+  const maxW = Math.max(...recent.map(e=>e.w))+0.5;
+  const range = maxW-minW||1;
+  let html = "";
+  recent.forEach(e=>{
+    const h = Math.max(4,((e.w-minW)/range)*100);
+    html += `<div class="weight-bar-wrap">
+      <div class="weight-bar" style="height:${h}%"></div>
+      <div class="weight-bar-label">${e.w}</div>
+      <div class="weight-bar-label">${e.date}</div>
+    </div>`;
+  });
+  chart.innerHTML = html;
+
+  const hint = document.getElementById("weightHint");
+  if(recent.length>=2){
+    const diff = (recent[recent.length-1].w - recent[0].w).toFixed(1);
+    hint.textContent = `起始55kg · 最近变化 ${diff>0?'+':''}${diff}kg · 目标每月+1~1.5kg`;
+  }
+}
+
+// ===== STREAK =====
+function calcStreak(){
+  let count=0;
+  for(let i=0;i<365;i++){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,'0')+"-"+String(d.getDate()).padStart(2,'0');
+    const data=getDayData(ds);
+    let done=0;items.forEach((_,j)=>{if(data.items[j])done++});
+    if(done>=items.length*0.6) count++;
+    else if(i>0) break;
+  }
+  return count;
+}
+
+// ===== TABS =====
+function switchTab(tab){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  event.target.classList.add("active");
+  ["daily","week","cal","weight"].forEach(t=>{
+    document.getElementById("tab-"+t).classList.add("hidden");
+  });
+  document.getElementById("tab-"+tab).classList.remove("hidden");
+  if(tab==="week")renderWeek();
+  if(tab==="cal")renderCal();
+  if(tab==="weight")renderWeight();
+}
+
+// ===== TOAST =====
+function showToast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),1500);
+}
+
+// ===== INIT =====
+(function(){
+  const d=new Date();
+  const week=["日","一","二","三","四","五","六"];
+  document.getElementById("todayStr").textContent =
+    d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日 周"+week[d.getDay()];
+  document.getElementById("streakBadge").textContent = "连续 "+calcStreak()+" 天 🔥";
+  // load today's weight
+  const data=getDayData(todayStr());
+  if(data.weight) document.getElementById("weightInput").value=data.weight;
+  renderDaily();
+
+  // 注册 PWA Service Worker
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
